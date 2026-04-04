@@ -1,0 +1,26 @@
+{
+  "veritas_id": "0adebfc4-d9d1-4a37",
+  "timestamp": "2026-04-04T13:16:52.673Z",
+  "location": {
+    "lat": 43.5528,
+    "lon": 7.0173
+  },
+  "identity": {
+    "world_id_nullifier": "0xfa9bcf9a1a133d5ab294f89d801dc80a6702ff737a514247b89d7bcc752e3a86",
+    "slashing_history": 0,
+    "reputation_tier": "Verified_Citizen"
+  },
+  "hardware": {
+    "device_model": "Jury Demo Device",
+    "secure_enclave_attestation": "Pending",
+    "known_vulnerabilities": false
+  },
+  "signatures": {
+    "ledger_erc7730": "0x7977b204931b7387e0db039ecc15f7d774ba79d31eb6256574e385c2f89f7cb659ff3b4e74388af14f3d2ce0d63d6ae40beed59cf851c4ee79a36d26a4fcd15f1b",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
+  },
+  "_0g_root_hash": "0xb90484a6da23212ec4d0eb0928ab90fa624986e12030cefa91d0592001ad3728",
+  "_0g_tx": null,
+  "_storage_mode": "local"
+}

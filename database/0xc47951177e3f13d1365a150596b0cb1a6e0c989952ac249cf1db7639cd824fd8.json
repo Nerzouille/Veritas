@@ -1,0 +1,27 @@
+{
+  "veritas_id": "a1b2-c3d4-e5f6",
+  "timestamp": "2026-04-03T14:22:11Z",
+  "location": {
+    "city": "Cannes, FR",
+    "lat": 43.5528,
+    "lon": 7.0173
+  },
+  "identity": {
+    "world_id_nullifier": "0xb67116737914e0f86c03d52e95b21e1dd8e9d38e8fb983fb4089779021adde18",
+    "slashing_history": 0,
+    "reputation_tier": "Verified_Citizen"
+  },
+  "hardware": {
+    "device_model": "iPhone 15 Pro Max",
+    "secure_enclave_attestation": "Apple_AppAttest_Valid",
+    "known_vulnerabilities": false
+  },
+  "signatures": {
+    "ledger_erc7730": "0xc982a7c9ffeb31dd42cc8dcb6f30abb386131c539b175c46a4a4d9f28f0422813a91527c6a6a80c425fcc4682892599c2b00ac8e7034c922381df3c37f939e6d1b",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
+  },
+  "_0g_root_hash": "0xc47951177e3f13d1365a150596b0cb1a6e0c989952ac249cf1db7639cd824fd8",
+  "_0g_tx": null,
+  "_storage_mode": "local"
+}

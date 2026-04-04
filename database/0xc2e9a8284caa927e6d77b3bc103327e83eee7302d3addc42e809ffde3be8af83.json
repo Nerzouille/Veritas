@@ -16,9 +16,11 @@
     "known_vulnerabilities": false
   },
   "signatures": {
-    "ledger_erc7730": null
+    "ledger_erc7730": "0xa93f10ed92c60ff374e481b88ee2efabe31b06dc96e1de5b37d391087a8b93251cd514ae10b757a0b2b279ec9d870eabf07f7cae5c43d54c8f45921714e109e41c",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
   },
-  "_0g_root_hash": "0x0c99480a704215a60eede717b8b959d140344347158e0221dde08fd4989a932e",
+  "_0g_root_hash": "0xc2e9a8284caa927e6d77b3bc103327e83eee7302d3addc42e809ffde3be8af83",
   "_0g_tx": null,
   "_storage_mode": "local"
 }

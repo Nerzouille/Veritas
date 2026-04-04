@@ -1,0 +1,27 @@
+{
+  "veritas_id": "c3f4-a5b6-7890",
+  "timestamp": "2026-04-02T22:15:33Z",
+  "location": {
+    "city": "Unknown",
+    "lat": 37.7749,
+    "lon": -122.4194
+  },
+  "identity": {
+    "world_id_nullifier": "0x7c2035cd4366ce873b2b38faa5bff70094d6fdbb3ff92e6b7c69ad6c219fd982",
+    "slashing_history": 3,
+    "reputation_tier": "Flagged"
+  },
+  "hardware": {
+    "device_model": "Pixel 7",
+    "secure_enclave_attestation": "None",
+    "known_vulnerabilities": true
+  },
+  "signatures": {
+    "ledger_erc7730": "0x1f876aec789526d3b7e1c4e350646935aa534661b5b639329d72b7038e476fd533aee8cbfa7ed97fdae04760bdfbab871e0e13d9be378ca2503e33ac883479e21c",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
+  },
+  "_0g_root_hash": "0xa2c68612480403040dda18e089b205085859b55d05ee0af77d87cc9c508a7f2e",
+  "_0g_tx": null,
+  "_storage_mode": "local"
+}

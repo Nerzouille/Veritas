@@ -1,0 +1,72 @@
+{
+  "$schema": "https://erc7730.org/schema.json",
+  "context": {
+    "eip712": {
+      "domain": {
+        "name": "Veritas",
+        "version": "1",
+        "chainId": 16600
+      },
+      "schemas": [
+        {
+          "primaryType": "VeritasManifest",
+          "types": {
+            "EIP712Domain": [
+              { "name": "name", "type": "string" },
+              { "name": "version", "type": "string" },
+              { "name": "chainId", "type": "uint256" }
+            ],
+            "VeritasManifest": [
+              { "name": "veritasId", "type": "string" },
+              { "name": "contentHash", "type": "bytes32" },
+              { "name": "timestamp", "type": "uint256" },
+              { "name": "action", "type": "string" }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "owner": "Veritas Protocol",
+    "info": {
+      "legalName": "Veritas — Video Provenance Protocol",
+      "url": "https://veritas.media",
+      "description": "Proves video authenticity at the source via cryptographic anchoring on 0G Storage, World ID accountability, and Ledger Clear Signing."
+    }
+  },
+  "display": {
+    "formats": {
+      "VeritasManifest": {
+        "intent": "Certify video authenticity",
+        "fields": [
+          {
+            "path": "veritasId",
+            "label": "Veritas ID",
+            "format": "raw"
+          },
+          {
+            "path": "contentHash",
+            "label": "Content Hash (0G)",
+            "format": "raw"
+          },
+          {
+            "path": "timestamp",
+            "label": "Captured At",
+            "format": "date",
+            "params": { "encoding": "timestamp" }
+          },
+          {
+            "path": "action",
+            "label": "Action",
+            "format": "enum",
+            "params": {
+              "CERTIFY_AUTHENTIC": "Certify Authentic",
+              "FLAG_SUSPICIOUS": "Flag Suspicious"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

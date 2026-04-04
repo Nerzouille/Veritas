@@ -1,0 +1,26 @@
+{
+  "veritas_id": "9e4630df-3532-4698",
+  "timestamp": "2026-04-04T13:16:20.786Z",
+  "location": {
+    "lat": 43.5528,
+    "lon": 7.0173
+  },
+  "identity": {
+    "world_id_nullifier": "0xfa9bcf9a1a133d5ab294f89d801dc80a6702ff737a514247b89d7bcc752e3a86",
+    "slashing_history": 0,
+    "reputation_tier": "Verified_Citizen"
+  },
+  "hardware": {
+    "device_model": "iPhone 15 Pro Max",
+    "secure_enclave_attestation": "Apple_AppAttest_Valid",
+    "known_vulnerabilities": false
+  },
+  "signatures": {
+    "ledger_erc7730": "0xa79dbde338bca6e64728f6b5c36ebfd2ffed84ecb3e6a6cd4a9ef30c3b19ab97611e3c02d05f83f66db835e829fdb7a0ef966d0a4119de81662fbe91833faa0a1b",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
+  },
+  "_0g_root_hash": "0x85f1f074c18bcc959ea2b3d7302ff2a4f54ef95a571927ffc786ac2d212edef5",
+  "_0g_tx": null,
+  "_storage_mode": "local"
+}

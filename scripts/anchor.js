@@ -1,8 +1,26 @@
-import { ZgFile, MemData, Indexer } from "@0glabs/0g-ts-sdk";
+import { MemData, Indexer } from "@0glabs/0g-ts-sdk";
 import { ethers } from "ethers";
+import { createHash } from "crypto";
 import fs from "fs";
 import "dotenv/config";
 
+// ── Privacy: never store raw nullifier — one-way hash only ──────
+function hashNullifier(nullifier) {
+  return "0x" + createHash("sha256").update(nullifier).digest("hex");
+}
+
+// ── EIP-712 config (mirrors frontend/lib/eip712.ts) ────────────
+const EIP712_DOMAIN = { name: "Veritas", version: "1", chainId: 16600 };
+const EIP712_TYPES = {
+  VeritasManifest: [
+    { name: "veritasId", type: "string" },
+    { name: "contentHash", type: "bytes32" },
+    { name: "timestamp", type: "uint256" },
+    { name: "action", type: "string" },
+  ],
+};
+
+// ── Config ──────────────────────────────────────────────────────
 const RPC_URL = "https://evmrpc-testnet.0g.ai";
 const INDEXER_URL = "https://indexer-storage-testnet-turbo.0g.ai";
 
@@ -16,7 +34,7 @@ function buildManifest(uuid) {
     timestamp: new Date().toISOString(),
     location: { lat: 43.5528, lon: 7.0173 },
     identity: {
-      world_id_nullifier: "0xSIMULATED_NULLIFIER",
+      world_id_nullifier: hashNullifier("0xSIMULATED_NULLIFIER"),
       slashing_history: 0,
       reputation_tier: "Verified_Citizen",
     },
@@ -27,6 +45,8 @@ function buildManifest(uuid) {
     },
     signatures: {
       ledger_erc7730: null,
+      signer_address: null,
+      eip712_action: null,
     },
   };
 }
@@ -37,7 +57,7 @@ async function anchorManifest(uuid) {
 
   console.log("📦 Manifest to anchor:");
   console.log(json);
-  console.log("\n⏳ Uploading to 0G testnet...");
+  console.log("\n⏳ Processing...");
 
   // Compute rootHash locally (Merkle tree — cryptographically valid)
   const encoded = Buffer.from(json, "utf-8");
@@ -47,12 +67,33 @@ async function anchorManifest(uuid) {
   if (treeErr !== null) throw new Error(`Merkle error: ${treeErr}`);
   const rootHash = tree?.rootHash();
 
-  // --- 0G blockchain upload ---
-  // Temporarily using local storage due to testnet contract revert (require(false)).
-  // rootHash is cryptographically real. Swap to indexer.upload() once resolved.
-  const USE_LOCAL_DB = true;
+  // ── EIP-712 signing ─────────────────────────────────────────
+  const typedValue = {
+    veritasId: uuid,
+    contentHash: rootHash,
+    timestamp: BigInt(Math.floor(new Date(manifest.timestamp).getTime() / 1000)),
+    action: "CERTIFY_AUTHENTIC",
+  };
 
+  const signature = await signer.signTypedData(EIP712_DOMAIN, EIP712_TYPES, typedValue);
+  const signerAddress = signer.address;
+
+  console.log("\n🔏 EIP-712 Signature:");
+  console.log("   signer    :", signerAddress);
+  console.log("   signature :", signature.slice(0, 42) + "…");
+
+  // Verify round-trip
+  const recovered = ethers.verifyTypedData(EIP712_DOMAIN, EIP712_TYPES, typedValue, signature);
+  console.log("   verified  :", recovered.toLowerCase() === signerAddress.toLowerCase() ? "✅ VALID" : "❌ MISMATCH");
+
+  manifest.signatures.ledger_erc7730 = signature;
+  manifest.signatures.signer_address = signerAddress;
+  manifest.signatures.eip712_action = "CERTIFY_AUTHENTIC";
+
+  // ── 0G blockchain upload ────────────────────────────────────
+  const USE_LOCAL_DB = true;
   let tx = null;
+
   if (!USE_LOCAL_DB) {
     const [receipt, uploadErr] = await indexer.upload(file, RPC_URL, signer);
     if (uploadErr !== null) throw new Error(`Upload error: ${uploadErr}`);
@@ -73,14 +114,14 @@ async function anchorManifest(uuid) {
     _storage_mode: USE_LOCAL_DB ? "local" : "0g_testnet",
   };
 
-  // Save to local database (keyed by rootHash for O(1) lookup)
+  // Save to local database
   const dbDir = new URL("../database", import.meta.url).pathname;
   fs.mkdirSync(dbDir, { recursive: true });
   const dbPath = `${dbDir}/${rootHash}.json`;
   fs.writeFileSync(dbPath, JSON.stringify(output, null, 2));
   console.log(`\n💾 Saved to database/${rootHash}.json`);
 
-  return { rootHash, tx };
+  return { rootHash, tx, signature };
 }
 
 const uuid = crypto.randomUUID().split("-").slice(0, 3).join("-");

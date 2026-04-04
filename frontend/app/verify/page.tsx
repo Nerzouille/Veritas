@@ -17,9 +17,16 @@ interface Manifest {
     secure_enclave_attestation: string;
     known_vulnerabilities: boolean;
   };
+  signatures: {
+    ledger_erc7730: string | null;
+    signer_address: string | null;
+    eip712_action: string | null;
+  };
   _0g_root_hash: string;
   _0g_tx: string | null;
   _storage_mode: string;
+  _sig_valid: boolean | null;
+  _sig_recovered: string | null;
 }
 
 function formatDate(iso: string) {
@@ -72,6 +79,25 @@ function SearchBar({ value, onChange, onSubmit, onFile, loading }: {
   );
 }
 
+// ---- Signature badge ----
+function SigBadge({ valid }: { valid: boolean | null }) {
+  if (valid === true) return (
+    <span className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full text-[#7C3AED] bg-[#7C3AED]/10">
+      EIP-712
+    </span>
+  );
+  if (valid === false) return (
+    <span className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full text-[#F97316] bg-[#F97316]/10">
+      Bad Sig
+    </span>
+  );
+  return (
+    <span className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full text-white/20 bg-white/5">
+      Unsigned
+    </span>
+  );
+}
+
 // ---- Result card ----
 function ResultCard({ manifest, onClick }: { manifest: Manifest; onClick: () => void }) {
   const authentic = manifest.identity.slashing_history === 0;
@@ -94,6 +120,7 @@ function ResultCard({ manifest, onClick }: { manifest: Manifest; onClick: () => 
           }`}>
             {authentic ? "Authentic" : "Flagged"}
           </span>
+          <SigBadge valid={manifest._sig_valid} />
           <span className="text-[10px] text-white/25">{manifest.hardware.device_model}</span>
         </div>
       </div>
@@ -108,6 +135,9 @@ function ResultCard({ manifest, onClick }: { manifest: Manifest; onClick: () => 
 // ---- Detail view ----
 function DetailView({ manifest, onBack }: { manifest: Manifest; onBack: () => void }) {
   const authentic = manifest.identity.slashing_history === 0;
+  const hasSig = !!manifest.signatures?.ledger_erc7730;
+  const sigValid = manifest._sig_valid === true;
+
   return (
     <div className="flex flex-col lg:flex-row gap-8 mt-8 w-full max-w-5xl mx-auto">
       <div className="lg:flex-1">
@@ -125,17 +155,29 @@ function DetailView({ manifest, onBack }: { manifest: Manifest; onBack: () => vo
         </div>
         <p className="text-white text-base font-medium mt-4 font-mono">{manifest.veritas_id}</p>
         <p className="text-white/40 text-sm mt-1">{locationLabel(manifest.location)} · {formatDate(manifest.timestamp)}</p>
-        <div className={`mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${
-          authentic ? "bg-[#22C55E]/10 border border-[#22C55E]/20" : "bg-[#F97316]/10 border border-[#F97316]/20"
-        }`}>
-          <span className={`w-1.5 h-1.5 rounded-full ${authentic ? "bg-[#22C55E]" : "bg-[#F97316]"}`} />
-          <span className={`text-xs font-semibold tracking-wider uppercase ${authentic ? "text-[#22C55E]" : "text-[#F97316]"}`}>
-            {authentic ? "Authentic" : "Flagged"}
-          </span>
+        <div className="flex items-center gap-3 mt-4">
+          <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${
+            authentic ? "bg-[#22C55E]/10 border border-[#22C55E]/20" : "bg-[#F97316]/10 border border-[#F97316]/20"
+          }`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${authentic ? "bg-[#22C55E]" : "bg-[#F97316]"}`} />
+            <span className={`text-xs font-semibold tracking-wider uppercase ${authentic ? "text-[#22C55E]" : "text-[#F97316]"}`}>
+              {authentic ? "Authentic" : "Flagged"}
+            </span>
+          </div>
+          {hasSig && (
+            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${
+              sigValid ? "bg-[#7C3AED]/10 border border-[#7C3AED]/20" : "bg-[#F97316]/10 border border-[#F97316]/20"
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${sigValid ? "bg-[#7C3AED]" : "bg-[#F97316]"}`} />
+              <span className={`text-xs font-semibold tracking-wider uppercase ${sigValid ? "text-[#7C3AED]" : "text-[#F97316]"}`}>
+                {sigValid ? "Signature Valid" : "Signature Invalid"}
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
-      <div className="lg:w-72 flex flex-col gap-6">
+      <div className="lg:w-80 flex flex-col gap-6">
         <Section title="Source">
           <Field label="Veritas ID" value={<span className="font-mono text-[#7C3AED]">{manifest.veritas_id}</span>} />
           <Field label="Captured" value={formatDate(manifest.timestamp)} />
@@ -144,7 +186,8 @@ function DetailView({ manifest, onBack }: { manifest: Manifest; onBack: () => vo
         <Section title="Hardware">
           <Field label="Device" value={manifest.hardware.device_model} />
           <Field label="Attestation" value={
-            <span className={manifest.hardware.secure_enclave_attestation !== "None" ? "text-[#22C55E]" : "text-[#F97316]"}>
+            <span className={manifest.hardware.secure_enclave_attestation !== "None" && manifest.hardware.secure_enclave_attestation !== "Pending"
+              ? "text-[#22C55E]" : "text-[#F97316]"}>
               {manifest.hardware.secure_enclave_attestation}
             </span>
           } />
@@ -171,10 +214,43 @@ function DetailView({ manifest, onBack }: { manifest: Manifest; onBack: () => vo
             </span>
           } />
         </Section>
+
+        {/* ── EIP-712 Signature ────────────────────────────── */}
+        <Section title="Cryptographic Proof">
+          {hasSig ? (
+            <>
+              <Field label="Standard" value={<span className="text-[#7C3AED]">EIP-712 / ERC-7730</span>} />
+              <Field label="Action" value={
+                <span className={manifest.signatures.eip712_action === "CERTIFY_AUTHENTIC"
+                  ? "text-[#22C55E]" : "text-[#F97316]"}>
+                  {manifest.signatures.eip712_action === "CERTIFY_AUTHENTIC" ? "Certify Authentic" : "Flag Suspicious"}
+                </span>
+              } />
+              <Field label="Signer" value={
+                <span className="font-mono text-[#7C3AED] text-[10px]">
+                  {manifest.signatures.signer_address?.slice(0, 10)}…{manifest.signatures.signer_address?.slice(-6)}
+                </span>
+              } />
+              <Field label="Signature" value={
+                <span className="font-mono text-white/40 text-[10px]">
+                  {manifest.signatures.ledger_erc7730?.slice(0, 18)}…
+                </span>
+              } />
+              <Field label="Verified" value={
+                <span className={sigValid ? "text-[#22C55E] font-semibold" : "text-[#F97316] font-semibold"}>
+                  {sigValid ? "On-chain recoverable" : "INVALID"}
+                </span>
+              } />
+            </>
+          ) : (
+            <Field label="Status" value={<span className="text-white/30">No signature attached</span>} />
+          )}
+        </Section>
+
         <Section title="Storage">
           <Field label="Root Hash" value={
             <span className="font-mono text-[#7C3AED] text-[10px]">
-              {manifest._0g_root_hash.slice(0, 18)}…
+              {manifest._0g_root_hash?.slice(0, 18)}…
             </span>
           } />
           <Field label="Network" value={
@@ -213,7 +289,6 @@ export default function VerifyPage() {
   const [results, setResults] = useState<Manifest[] | null>(null);
   const [selected, setSelected] = useState<Manifest | null>(null);
 
-  // Load all on mount
   useEffect(() => {
     fetch("/api/verify")
       .then((r) => r.json())
@@ -234,7 +309,6 @@ export default function VerifyPage() {
 
   async function handleFile(file: File) {
     setQuery(file.name);
-    // POST to anchor to create a new manifest from the uploaded file
     setLoading(true);
     setSelected(null);
     const res = await fetch("/api/anchor", {
@@ -246,8 +320,9 @@ export default function VerifyPage() {
     if (res?.rootHash) {
       const manifest = await fetch(`/api/verify?rootHash=${res.rootHash}`)
         .then((r) => r.json()).catch(() => null);
-      if (manifest) setSelected(manifest);
+      if (manifest && !manifest.error) setSelected(manifest);
     }
+    await search("");
     setLoading(false);
   }
 

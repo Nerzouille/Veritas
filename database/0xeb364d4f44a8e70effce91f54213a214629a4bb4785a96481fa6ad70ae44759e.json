@@ -1,0 +1,27 @@
+{
+  "veritas_id": "b7c8-d9e0-f1a2",
+  "timestamp": "2026-04-03T09:45:00Z",
+  "location": {
+    "city": "Cannes, FR",
+    "lat": 43.5509,
+    "lon": 7.0175
+  },
+  "identity": {
+    "world_id_nullifier": "0xf9a3a419d8e655f7132eef1879ca42394602568527e07e476c7e0e4a15b08fd9",
+    "slashing_history": 0,
+    "reputation_tier": "Verified_Citizen"
+  },
+  "hardware": {
+    "device_model": "Samsung Galaxy S24 Ultra",
+    "secure_enclave_attestation": "Android_StrongBox_Valid",
+    "known_vulnerabilities": false
+  },
+  "signatures": {
+    "ledger_erc7730": "0x9bcb88515b4cffb56560e4d6072ae0b3e0d5b0fc353890df1205eaeb78024f474a647b893f218f8a4e5b0b1c362e966936106af26647907a6f894d022b62ae681c",
+    "signer_address": "0x26a1214aDF2e389dfE8aF346be3474426D873D47",
+    "eip712_action": "CERTIFY_AUTHENTIC"
+  },
+  "_0g_root_hash": "0xeb364d4f44a8e70effce91f54213a214629a4bb4785a96481fa6ad70ae44759e",
+  "_0g_tx": null,
+  "_storage_mode": "local"
+}
