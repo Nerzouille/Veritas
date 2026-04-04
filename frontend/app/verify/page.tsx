@@ -286,6 +286,7 @@ function Field({ label, value }: { label: string; value: React.ReactNode }) {
 export default function VerifyPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
+  const [decodeStatus, setDecodeStatus] = useState<"idle" | "decoding" | "not_found" | "server_offline">("idle");
   const [results, setResults] = useState<Manifest[] | null>(null);
   const [selected, setSelected] = useState<Manifest | null>(null);
 
@@ -299,6 +300,7 @@ export default function VerifyPage() {
   async function search(hint = query) {
     setLoading(true);
     setSelected(null);
+    setDecodeStatus("idle");
     const url = hint.trim()
       ? `/api/verify?q=${encodeURIComponent(hint)}`
       : "/api/verify";
@@ -308,22 +310,44 @@ export default function VerifyPage() {
   }
 
   async function handleFile(file: File) {
-    setQuery(file.name);
-    setLoading(true);
+    setDecodeStatus("decoding");
     setSelected(null);
-    const res = await fetch("/api/anchor", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ veritas_id: undefined }),
-    }).then((r) => r.json()).catch(() => null);
+    setResults(null);
 
-    if (res?.rootHash) {
-      const manifest = await fetch(`/api/verify?rootHash=${res.rootHash}`)
-        .then((r) => r.json()).catch(() => null);
-      if (manifest && !manifest.error) setSelected(manifest);
+    // Send file to watermark decode endpoint → Python FastAPI
+    const form = new FormData();
+    form.append("file", file);
+
+    const res = await fetch("/api/watermark/decode", {
+      method: "POST",
+      body: form,
+    }).then((r) => r.json()).catch(() => ({ error: "WATERMARK_SERVER_OFFLINE" }));
+
+    if (res?.error === "WATERMARK_SERVER_OFFLINE") {
+      setDecodeStatus("server_offline");
+      // Reload full list so the UI isn't blank
+      const all = await fetch("/api/verify").then((r) => r.json()).catch(() => []);
+      setResults(Array.isArray(all) ? all : []);
+      return;
     }
-    await search("");
-    setLoading(false);
+
+    if (res?.veritas_id) {
+      // Watermark found — look up the manifest
+      const manifests = await fetch(`/api/verify?q=${encodeURIComponent(res.veritas_id)}`)
+        .then((r) => r.json()).catch(() => []);
+      const match = Array.isArray(manifests) ? manifests[0] : null;
+      if (match) {
+        setDecodeStatus("idle");
+        setSelected(match);
+        setResults(manifests);
+        return;
+      }
+    }
+
+    // No watermark or no match in DB
+    setDecodeStatus("not_found");
+    const all = await fetch("/api/verify").then((r) => r.json()).catch(() => []);
+    setResults(Array.isArray(all) ? all : []);
   }
 
   return (
@@ -332,10 +356,44 @@ export default function VerifyPage() {
       <div className="flex-1 flex flex-col items-center px-6 pt-28 pb-16">
         <SearchBar
           value={query} onChange={setQuery}
-          onSubmit={() => search()} onFile={handleFile} loading={loading}
+          onSubmit={() => search()} onFile={handleFile}
+          loading={loading || decodeStatus === "decoding"}
         />
 
-        {!selected && results !== null && (
+        {/* Decode status banners */}
+        {decodeStatus === "decoding" && (
+          <div className="mt-8 flex items-center gap-3 text-white/50 text-sm">
+            <div className="w-4 h-4 border border-white/20 border-t-[#7C3AED] rounded-full animate-spin shrink-0" />
+            Extracting watermark…
+          </div>
+        )}
+
+        {decodeStatus === "server_offline" && (
+          <div className="mt-8 w-full max-w-2xl px-4 py-3 rounded-xl border border-[#F97316]/20 bg-[#F97316]/5 flex items-start gap-3">
+            <svg className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+            <div>
+              <p className="text-[#F97316] text-xs font-semibold">Watermark server offline</p>
+              <p className="text-white/40 text-xs mt-0.5">Start it with: <code className="text-white/60 font-mono">cd src/watermark && uvicorn server:app --port 8001</code></p>
+              <p className="text-white/30 text-xs mt-1">Or search by Veritas ID manually in the search bar.</p>
+            </div>
+          </div>
+        )}
+
+        {decodeStatus === "not_found" && (
+          <div className="mt-8 w-full max-w-2xl px-4 py-3 rounded-xl border border-white/10 bg-white/[0.03] flex items-start gap-3">
+            <svg className="w-4 h-4 text-white/30 shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0Z" />
+            </svg>
+            <div>
+              <p className="text-white/60 text-xs font-semibold">No watermark found</p>
+              <p className="text-white/30 text-xs mt-0.5">This file has no Veritas watermark, or the UUID is not in the database.</p>
+            </div>
+          </div>
+        )}
+
+        {!selected && results !== null && decodeStatus !== "decoding" && (
           <div className="mt-10 w-full max-w-2xl">
             <p className="text-white/30 text-xs mb-4">
               {results.length} record{results.length !== 1 ? "s" : ""} in Veritas DB
