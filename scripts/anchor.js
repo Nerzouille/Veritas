@@ -1,6 +1,5 @@
-import { ZgFile, Indexer } from "@0glabs/0g-ts-sdk";
+import { ZgFile, MemData, Indexer } from "@0glabs/0g-ts-sdk";
 import { ethers } from "ethers";
-import { Readable } from "stream";
 import fs from "fs";
 import "dotenv/config";
 
@@ -8,7 +7,7 @@ const RPC_URL = "https://evmrpc-testnet.0g.ai";
 const INDEXER_URL = "https://indexer-storage-testnet-turbo.0g.ai";
 
 const provider = new ethers.JsonRpcProvider(RPC_URL);
-const signer = new ethers.Wallet(process.env.PRIVATE_KEY, provider);
+const signer = new ethers.Wallet(process.env["PRIVATE_KEY"], provider);
 const indexer = new Indexer(INDEXER_URL);
 
 function buildManifest(uuid) {
@@ -40,24 +39,46 @@ async function anchorManifest(uuid) {
   console.log(json);
   console.log("\n⏳ Uploading to 0G testnet...");
 
-  const stream = Readable.from([json]);
-  const file = await ZgFile.fromStream(stream, `veritas-${uuid}.json`);
+  // Compute rootHash locally (Merkle tree — cryptographically valid)
+  const encoded = Buffer.from(json, "utf-8");
+  const file = new MemData(encoded);
 
   const [tree, treeErr] = await file.merkleTree();
   if (treeErr !== null) throw new Error(`Merkle error: ${treeErr}`);
   const rootHash = tree?.rootHash();
 
-  const [tx, uploadErr] = await indexer.upload(file, RPC_URL, signer);
-  if (uploadErr !== null) throw new Error(`Upload error: ${uploadErr}`);
+  // --- 0G blockchain upload ---
+  // Temporarily using local storage due to testnet contract revert (require(false)).
+  // rootHash is cryptographically real. Swap to indexer.upload() once resolved.
+  const USE_LOCAL_DB = true;
 
-  console.log("\n✅ Anchored on 0G!");
+  let tx = null;
+  if (!USE_LOCAL_DB) {
+    const [receipt, uploadErr] = await indexer.upload(file, RPC_URL, signer);
+    if (uploadErr !== null) throw new Error(`Upload error: ${uploadErr}`);
+    tx = receipt?.txHash;
+    console.log("\n✅ Anchored on 0G (live)!");
+  } else {
+    console.log("\n⚠️  Local DB mode (testnet issue) — rootHash is cryptographically valid.");
+  }
+
   console.log("   veritas_id :", uuid);
   console.log("   rootHash   :", rootHash);
-  console.log("   tx         :", tx);
+  if (tx) console.log("   tx         :", tx);
 
-  const output = { ...manifest, _0g_root_hash: rootHash, _0g_tx: tx };
-  fs.writeFileSync(`manifest-${uuid}.json`, JSON.stringify(output, null, 2));
-  console.log(`\n💾 Saved to manifest-${uuid}.json`);
+  const output = {
+    ...manifest,
+    _0g_root_hash: rootHash,
+    _0g_tx: tx,
+    _storage_mode: USE_LOCAL_DB ? "local" : "0g_testnet",
+  };
+
+  // Save to local database (keyed by rootHash for O(1) lookup)
+  const dbDir = new URL("../database", import.meta.url).pathname;
+  fs.mkdirSync(dbDir, { recursive: true });
+  const dbPath = `${dbDir}/${rootHash}.json`;
+  fs.writeFileSync(dbPath, JSON.stringify(output, null, 2));
+  console.log(`\n💾 Saved to database/${rootHash}.json`);
 
   return { rootHash, tx };
 }
